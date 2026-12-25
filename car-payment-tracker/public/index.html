@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Վճարումներ" />
+  <title>Մեքենայի վճարումների հաշվիչ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f3f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --cash: #059669;
+      --cash-bg: #ecfdf5;
+      --card-color: #2563eb;
+      --card-bg: #eff6ff;
+      --danger: #dc2626;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans Armenian', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px 14px 40px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .header h1 { font-size: 19px; font-weight: 700; }
+    .header p { font-size: 12px; color: var(--muted); }
+    .icon-btn {
+      background: var(--card); border: 1px solid var(--border);
+      width: 40px; height: 40px; border-radius: 12px;
+      font-size: 18px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .balance-label { font-size: 13px; color: var(--muted); }
+    .balance-value { font-size: 30px; font-weight: 700; margin: 4px 0 12px; }
+    .progress-track {
+      width: 100%; height: 10px; background: #e2e8f0;
+      border-radius: 99px; overflow: hidden; margin-bottom: 12px;
+    }
+    .progress-fill { height: 100%; background: var(--cash); transition: width 0.3s; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box { background: #f8fafc; border-radius: 12px; padding: 10px; }
+    .stat-box span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+    .stat-box strong { font-size: 15px; }
+    .section-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 10px 0 6px; }
+    input[type="number"], input[type="date"], input[type="text"], input[type="password"] {
+      width: 100%; padding: 11px 12px; border: 1px solid var(--border);
+      border-radius: 12px; font-size: 15px; font-family: inherit;
+      background: #fff; color: var(--text);
+    }
+    .quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+    .quick-btn {
+      padding: 10px; border: 1px solid var(--border); border-radius: 10px;
+      background: #f8fafc; font-weight: 600; font-size: 13px;
+      cursor: pointer; font-family: inherit;
+    }
+    .quick-btn:active { background: #e2e8f0; }
+    .toggle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .toggle-btn {
+      padding: 11px; border: 1.5px solid var(--border); border-radius: 12px;
+      background: #fff; font-weight: 600; font-size: 14px;
+      cursor: pointer; font-family: inherit;
+    }
+    .toggle-btn.active-cash { border-color: var(--cash); background: var(--cash-bg); color: var(--cash); }
+    .toggle-btn.active-card { border-color: var(--card-color); background: var(--card-bg); color: var(--card-color); }
+    .toggle-btn.active { border-color: var(--primary); background: var(--card-bg); color: var(--primary); }
+    .shortcut-row { display: flex; gap: 6px; margin-top: 6px; }
+    .shortcut-btn {
+      flex: 1; padding: 7px; border-radius: 8px; border: 1px solid var(--border);
+      background: #f8fafc; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .date-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .primary-btn {
+      width: 100%; padding: 13px; margin-top: 14px;
+      background: var(--primary); color: #fff; border: none;
+      border-radius: 12px; font-size: 15px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+    .primary-btn:disabled { opacity: 0.6; }
+    .filter-row { display: flex; gap: 6px; margin-bottom: 12px; }
+    .pill {
+      padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border);
+      background: #fff; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+    .pill.active { background: var(--text); color: #fff; border-color: var(--text); }
+    .history-item {
+      border-top: 1px solid var(--border); padding: 12px 0;
+      display: flex; justify-content: space-between; gap: 10px; align-items: flex-start;
+    }
+    .history-item:first-child { border-top: none; padding-top: 0; }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 2px 8px; border-radius: 99px; margin-left: 6px;
+    }
+    .badge-cash { background: var(--cash-bg); color: var(--cash); }
+    .badge-card { background: var(--card-bg); color: var(--card-color); }
+    .meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .item-actions { display: flex; gap: 6px; margin-top: 6px; }
+    .mini-btn {
+      padding: 4px 9px; font-size: 11px; border-radius: 8px;
+      border: 1px solid var(--border); background: #fff; cursor: pointer; font-family: inherit;
+    }
+    .mini-btn.del { color: var(--danger); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: var(--radius); padding: 18px;
+      width: 100%; max-width: 400px; max-height: 90vh; overflow-y: auto;
+    }
+    .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 20px 0; }
+    .toast {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 99px;
+      font-size: 13px; display: none; z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>Մեքենայի վճարումներ</h1>
+      <p id="buyerSubtitle">Բեռնվում է...</p>
+    </div>
+    <button class="icon-btn" id="openSettingsBtn" title="Կարգավորումներ">⚙️</button>
+  </div>
+
+  <div class="card">
+    <div class="balance-label">Մնացորդը վճարման ենթակա</div>
+    <div class="balance-value" id="remainingVal">0 ֏</div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="stats-grid">
+      <div class="stat-box"><span>Վճարված ընդհանուր</span><strong id="paidVal">0 ֏</strong></div>
+      <div class="stat-box"><span>Ընդհանուր գինը</span><strong id="totalVal">0 ֏</strong></div>
+      <div class="stat-box"><span>Կանխիկ</span><strong id="cashVal" style="color:var(--cash)">0 ֏</strong></div>
+      <div class="stat-box"><span>Քարտ</span><strong id="cardVal" style="color:var(--card-color)">0 ֏</strong></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title" id="formTitle">Ավելացնել վճարում</div>
+    <label>Գումար (֏)</label>
+    <input type="number" id="amountInput" placeholder="Օր․ 50000" inputmode="numeric" />
+    <div class="quick-grid" id="quickButtons"></div>
+
+    <label>Վճարման եղանակ</label>
+    <div class="toggle-row">
+      <button type="button" class="toggle-btn active-cash" id="methodCash">Կանխիկ</button>
+      <button type="button" class="toggle-btn" id="methodCard">Քարտ</button>
+    </div>
+
+    <label>Ո՞ր օրվա համար է</label>
+    <div class="toggle-row">
+      <button type="button" class="toggle-btn active" id="modeSingle">Մեկ օր</button>
+      <button type="button" class="toggle-btn" id="modeRange">Մի քանի օր</button>
+    </div>
+
+    <div id="rangeShortcuts" style="display:none;">
+      <div class="shortcut-row">
+        <button type="button" class="shortcut-btn" data-days="2">Վերջին 2 օր</button>
+        <button type="button" class="shortcut-btn" data-days="3">Վերջին 3 օր</button>
+        <button type="button" class="shortcut-btn" data-days="4">Վերջին 4 օր</button>
+      </div>
+    </div>
+
+    <div class="date-grid" style="margin-top:8px;">
+      <div>
+        <label id="startLabel">Ամսաթիվ</label>
+        <input type="date" id="startDate" />
+      </div>
+      <div id="endDateWrap" style="display:none;">
+        <label>Մինչև</label>
+        <input type="date" id="endDate" />
+      </div>
+    </div>
+
+    <label>Գրանցման օր</label>
+    <input type="date" id="loggedDate" />
+
+    <label>Նշում (ըստ ցանկության)</label>
+    <input type="text" id="noteInput" placeholder="Օր․ փոխանցել է քարտով" />
+
+    <button type="button" class="primary-btn" id="saveBtn">Ավելացնել վճարում</button>
+    <button type="button" class="mini-btn" id="cancelEditBtn" style="display:none;width:100%;margin-top:8px;padding:10px;">Չեղարկել խմբագրումը</button>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Վճարումների պատմություն</div>
+    <div class="filter-row">
+      <button class="pill active" data-filter="all">Բոլորը</button>
+      <button class="pill" data-filter="cash">Կանխիկ</button>
+      <button class="pill" data-filter="card">Քարտ</button>
+    </div>
+    <div id="historyList"><div class="empty">Բեռնվում է...</div></div>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="section-title">Կարգավորումներ</div>
+      <label>Մեքենայի ընդհանուր գինը (֏)</label>
+      <input type="number" id="setTotal" inputmode="numeric" />
+      <label>Կանխավճար (֏)</label>
+      <input type="number" id="setDown" inputmode="numeric" />
+      <label>Գնորդի անունը</label>
+      <input type="text" id="setBuyer" />
+      <label>Արագ կոճակներ (ստորակետով)</label>
+      <input type="text" id="setQuick" placeholder="10000, 20000, 50000, 100000" />
+      <button type="button" class="primary-btn" id="saveSettingsBtn">Պահպանել</button>
+      <button type="button" class="mini-btn" id="closeSettingsBtn" style="width:100%;margin-top:8px;padding:10px;">Փակել</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="pinModal">
+    <div class="modal">
+      <div class="section-title">Մուտքագրեք PIN կոդը</div>
+      <input type="password" id="pinInput" inputmode="numeric" placeholder="••••" />
+      <button type="button" class="primary-btn" id="submitPinBtn">Մուտք</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const MONTHS = ['Հունվ','Փետ','Մար','Ապր','Մայ','Հուն','Հուլ','Օգս','Սեպ','Հոկ','Նոյ','Դեկ'];
+    let settings = { totalPrice: 5000000, downPayment: 0, buyerName: '', quickAmounts: [10000, 20000, 50000, 100000] };
+    let payments = [];
+    let method = 'cash';
+    let isRange = false;
+    let filter = 'all';
+    let editingId = null;
+
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+    const fmtAMD = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ֏';
+    const fmtDate = (s) => {
+      if (!s) return '';
+      const [y, m, d] = s.split('-');
+      return `${MONTHS[Number(m) - 1]} ${Number(d)}`;
+    };
+    const daysBetween = (a, b) => Math.max(1, Math.round((new Date(b) - new Date(a)) / 86400000) + 1);
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => (t.style.display = 'none'), 2200);
+    }
+
+    async function apiFetch(url, options = {}) {
+      const pin = localStorage.getItem('car_app_pin') || '';
+      const res = await fetch(url, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-app-pin': pin,
+          ...(options.headers || {})
+        }
+      });
+      if (res.status === 401) {
+        document.getElementById('pinModal').classList.add('open');
+        throw new Error('PIN required');
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Սխալ');
+      }
+      return res.json();
+    }
+
+    async function loadAll() {
+      try {
+        const [s, p] = await Promise.all([
+          apiFetch('/api/settings'),
+          apiFetch('/api/payments')
+        ]);
+        settings = s;
+        payments = p;
+        render();
+      } catch (e) {
+        if (e.message !== 'PIN required') showToast(e.message);
+      }
+    }
+
+    function renderQuickButtons() {
+      const wrap = document.getElementById('quickButtons');
+      wrap.innerHTML = '';
+      (settings.quickAmounts || []).forEach((amt) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'quick-btn';
+        btn.textContent = `+${fmtAMD(amt)}`;
+        btn.onclick = () => {
+          const inp = document.getElementById('amountInput');
+          inp.value = (Number(inp.value) || 0) + Number(amt);
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function render() {
+      const paid = (settings.downPayment || 0) + payments.reduce((s, p) => s + Number(p.amount), 0);
+      const cash = payments.filter((p) => p.method === 'cash').reduce((s, p) => s + Number(p.amount), 0);
+      const card = payments.filter((p) => p.method === 'card').reduce((s, p) => s + Number(p.amount), 0);
+      const total = settings.totalPrice || 0;
+      const remaining = Math.max(0, total - paid);
+      const pct = total > 0 ? Math.min(100, (paid / total) * 100) : 0;
+
+      document.getElementById('buyerSubtitle').textContent = settings.buyerName ? `Գնորդ՝ ${settings.buyerName}` : 'Ամենօրյա վճարումների հաշվառում';
+      document.getElementById('remainingVal').textContent = fmtAMD(remaining);
+      document.getElementById('paidVal').textContent = fmtAMD(paid);
+      document.getElementById('totalVal').textContent = fmtAMD(total);
+      document.getElementById('cashVal').textContent = fmtAMD(cash);
+      document.getElementById('cardVal').textContent = fmtAMD(card);
+      document.getElementById('progressFill').style.width = `${pct}%`;
+
+      renderQuickButtons();
+
+      const list = document.getElementById('historyList');
+      const filtered = filter === 'all' ? payments : payments.filter((p) => p.method === filter);
+      if (!filtered.length) {
+        list.innerHTML = '<div class="empty">Վճարումներ դեռ չկան</div>';
+        return;
+      }
+
+      list.innerHTML = filtered.map((p) => {
+        const rangeText = p.startDate === p.endDate
+          ? fmtDate(p.startDate)
+          : `${fmtDate(p.startDate)} – ${fmtDate(p.endDate)} (${daysBetween(p.startDate, p.endDate)} օր)`;
+        const badge = p.method === 'cash'
+          ? '<span class="badge badge-cash">Կանխիկ</span>'
+          : '<span class="badge badge-card">Քարտ</span>';
+        return `
+          <div class="history-item">
+            <div>
+              <strong>${fmtAMD(p.amount)}</strong>${badge}
+              <div class="meta">${rangeText} • Գրանցված՝ ${fmtDate(p.loggedDate)}</div>
+              ${p.note ? `<div class="meta">${p.note}</div>` : ''}
+            </div>
+            <div class="item-actions">
+              <button class="mini-btn" onclick="editPayment(${p.id})">Խմբ․</button>
+              <button class="mini-btn del" onclick="deletePayment(${p.id})">Ջնջել</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function setMethod(m) {
+      method = m;
+      document.getElementById('methodCash').className = 'toggle-btn' + (m === 'cash' ? ' active-cash' : '');
+      document.getElementById('methodCard').className = 'toggle-btn' + (m === 'card' ? ' active-card' : '');
+    }
+
+    function setMode(range) {
+      isRange = range;
+      document.getElementById('modeSingle').className = 'toggle-btn' + (!range ? ' active' : '');
+      document.getElementById('modeRange').className = 'toggle-btn' + (range ? ' active' : '');
+      document.getElementById('endDateWrap').style.display = range ? 'block' : 'none';
+      document.getElementById('rangeShortcuts').style.display = range ? 'block' : 'none';
+      document.getElementById('startLabel').textContent = range ? 'Սկիզբ' : 'Ամսաթիվ';
+    }
+
+    function resetForm() {
+      editingId = null;
+      document.getElementById('formTitle').textContent = 'Ավելացնել վճարում';
+      document.getElementById('saveBtn').textContent = 'Ավելացնել վճարում';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+      document.getElementById('amountInput').value = '';
+      document.getElementById('noteInput').value = '';
+      const t = todayStr();
+      document.getElementById('loggedDate').value = t;
+      document.getElementById('startDate').value = t;
+      document.getElementById('endDate').value = t;
+      setMethod('cash');
+      setMode(false);
+    }
+
+    window.editPayment = (id) => {
+      const p = payments.find((x) => x.id === id);
+      if (!p) return;
+      editingId = id;
+      document.getElementById('formTitle').textContent = 'Խմբագրել վճարումը';
+      document.getElementById('saveBtn').textContent = 'Պահպանել փոփոխությունը';
+      document.getElementById('cancelEditBtn').style.display = 'block';
+      document.getElementById('amountInput').value = p.amount;
+      document.getElementById('loggedDate').value = p.loggedDate;
+      document.getElementById('startDate').value = p.startDate;
+      document.getElementById('endDate').value = p.endDate;
+      document.getElementById('noteInput').value = p.note || '';
+      setMethod(p.method);
+      setMode(p.startDate !== p.endDate);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.deletePayment = async (id) => {
+      if (!confirm('Ջնջե՞լ այս վճարումը։')) return;
+      try {
+        await apiFetch(`/api/payments?id=${id}`, { method: 'DELETE' });
+        showToast('Ջնջվեց');
+        await loadAll();
+      } catch (e) {
+        showToast(e.message);
+      }
+    };
+
+    document.getElementById('methodCash').onclick = () => setMethod('cash');
+    document.getElementById('methodCard').onclick = () => setMethod('card');
+    document.getElementById('modeSingle').onclick = () => setMode(false);
+    document.getElementById('modeRange').onclick = () => setMode(true);
+    document.getElementById('cancelEditBtn').onclick = resetForm;
+
+    document.querySelectorAll('.shortcut-btn').forEach((btn) => {
+      btn.onclick = () => {
+        const d = Number(btn.dataset.days);
+        const end = new Date();
+        const start = new Date();
+        start.setDate(end.getDate() - (d - 1));
+        document.getElementById('startDate').value = start.toISOString().slice(0, 10);
+        document.getElementById('endDate').value = end.toISOString().slice(0, 10);
+      };
+    });
+
+    document.querySelectorAll('.pill').forEach((pill) => {
+      pill.onclick = () => {
+        document.querySelectorAll('.pill').forEach((x) => x.classList.remove('active'));
+        pill.classList.add('active');
+        filter = pill.dataset.filter;
+        render();
+      };
+    });
+
+    document.getElementById('saveBtn').onclick = async () => {
+      const amount = Number(document.getElementById('amountInput').value);
+      if (!amount || amount <= 0) return showToast('Մուտքագրեք գումարը');
+      const startDate = document.getElementById('startDate').value || todayStr();
+      const endDate = isRange ? (document.getElementById('endDate').value || startDate) : startDate;
+      const loggedDate = document.getElementById('loggedDate').value || todayStr();
+      const note = document.getElementById('noteInput').value.trim();
+
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      try {
+        await apiFetch('/api/payments', {
+          method: editingId ? 'PUT' : 'POST',
+          body: JSON.stringify({ id: editingId, amount, method, loggedDate, startDate, endDate, note })
+        });
+        showToast(editingId ? 'Թարմացվեց' : 'Ավելացվեց');
+        resetForm();
+        await loadAll();
+      } catch (e) {
+        showToast(e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    document.getElementById('openSettingsBtn').onclick = () => {
+      document.getElementById('setTotal').value = settings.totalPrice;
+      document.getElementById('setDown').value = settings.downPayment;
+      document.getElementById('setBuyer').value = settings.buyerName || '';
+      document.getElementById('setQuick').value = (settings.quickAmounts || []).join(', ');
+      document.getElementById('settingsModal').classList.add('open');
+    };
+    document.getElementById('closeSettingsBtn').onclick = () => document.getElementById('settingsModal').classList.remove('open');
+
+    document.getElementById('saveSettingsBtn').onclick = async () => {
+      const quickAmounts = document.getElementById('setQuick').value
+        .split(',').map((x) => Number(x.trim())).filter((n) => n > 0);
+      try {
+        await apiFetch('/api/settings', {
+          method: 'PUT',
+          body: JSON.stringify({
+            totalPrice: Number(document.getElementById('setTotal').value) || 0,
+            downPayment: Number(document.getElementById('setDown').value) || 0,
+            buyerName: document.getElementById('setBuyer').value.trim(),
+            quickAmounts: quickAmounts.length ? quickAmounts : [10000, 20000, 50000, 100000]
+          })
+        });
+        document.getElementById('settingsModal').classList.remove('open');
+        showToast('Կարգավորումները պահպանվեցին');
+        await loadAll();
+      } catch (e) {
+        showToast(e.message);
+      }
+    };
+
+    document.getElementById('submitPinBtn').onclick = () => {
+      localStorage.setItem('car_app_pin', document.getElementById('pinInput').value.trim());
+      document.getElementById('pinModal').classList.remove('open');
+      loadAll();
+    };
+
+    resetForm();
+    loadAll();
+  </script>
+</body>
+</html>
